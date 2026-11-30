@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Risk-Based Regression Ranker</title>
+    <style>
+        body {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: monospace;
+            margin: 0;
+            padding: 20px;
+        }
+        textarea, pre {
+            background-color: #282828;
+            border: 1px solid #555;
+            color: #d4d4d4;
+            padding: 10px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #555;
+            border: none;
+            color: #d4d4d4;
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #777;
+        }
+    </style>
+</head>
+<body>
+    <h1>AI Risk-Based Regression Ranker</h1>
+    <textarea id="input" rows="10" cols="50">
+[
+    {"component": "engine", "commits": [{"files": ["engine.py", "engine_test.py"]}], "tests": [{"defect": false}, {"defect": true}]},
+    {"component": "brakes", "commits": [{"files": ["brakes.py", "brakes_test.py"]}], "tests": [{"defect": false}, {"defect": false}]},
+    {"component": "transmission", "commits": [{"files": ["transmission.py", "transmission_test.py"]}], "tests": [{"defect": true}, {"defect": true}]}
+]
+    </textarea>
+    <button id="run">Run</button>
+    <pre id="output"></pre>
+
+    <script>
+        function calculateCodeChurn(suite) {
+            return suite.commits.reduce((acc, commit) => acc + commit.files.length, 0);
+        }
+
+        function calculateComponentCriticality(component) {
+            const criticalComponents = new Set(['engine', 'brakes', 'transmission']);
+            return criticalComponents.has(component) ? 1.0 : 0.5;
+        }
+
+        function calculateHistoricalDefectYield(suite) {
+            return suite.tests.filter(test => test.defect).length;
+        }
+
+        function rankRegressionSuites(suites) {
+            return suites.sort((a, b) => {
+                const churnDiff = calculateCodeChurn(b) - calculateCodeChurn(a);
+                if (churnDiff !== 0) return churnDiff;
+                const criticalityDiff = calculateComponentCriticality(b.component) - calculateComponentCriticality(a.component);
+                if (criticalityDiff !== 0) return criticalityDiff;
+                const defectYieldDiff = calculateHistoricalDefectYield(b) - calculateHistoricalDefectYield(a);
+                return defectYieldDiff;
+            });
+        }
+
+        function run() {
+            const input = document.getElementById('input').value;
+            const suites = JSON.parse(input);
+            const rankedSuites = rankRegressionSuites(suites);
+            document.getElementById('output').textContent = JSON.stringify(rankedSuites, null, 2);
+        }
+
+        document.getElementById('run').addEventListener('click', run);
+        run();
+    </script>
+</body>
+</html>
